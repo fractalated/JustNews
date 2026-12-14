@@ -266,13 +266,20 @@
     return show({ title, date: data.publishedTime, html: marked.parse(content), baseUrl: data.url || cand.url }, cand);
   }
 
+  // Fast routes first: our own fetcher and Jina for the article itself, then
+  // our fetcher for other outlets' versions, and only then the slow backup.
   async function run() {
-    for (const cand of candidates.slice(0, 4)) {
-      for (const get of [fromWorker, fromJina, fromAllOrigins]) {
-        try { return show(extract(await get(cand.url)), cand); } catch { /* try the next way */ }
-      }
+    const [first, ...others] = candidates.slice(0, 4);
+    const attempts = [
+      [fromWorker, first], [fromJina, first],
+      ...others.map((c) => [fromWorker, c]),
+      [fromAllOrigins, first],
+      ...others.flatMap((c) => [[fromJina, c], [fromAllOrigins, c]]),
+    ];
+    for (const [get, cand] of attempts) {
+      try { return show(extract(await get(cand.url)), cand); } catch { /* try the next way */ }
     }
-    return viaText(candidates[0]);
+    return viaText(first);
   }
 
   const slow = setTimeout(() => {
