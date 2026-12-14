@@ -1,6 +1,8 @@
 // Reader view.
-// 1. Asks a free reader service (r.jina.ai) for the article page, since a
-//    browser page can't fetch other news sites directly.
+// 1. Gets the article page through a free reader service (r.jina.ai), or a
+//    backup fetcher (allorigins) if that fails, since a browser page can't
+//    fetch other news sites directly. If neither works, it tries another
+//    newsroom's report of the same story (passed in as &a=Source|url).
 // 2. Runs Mozilla Readability on it, the same engine as Firefox Reader View,
 //    to keep only the article text and its photos.
 // 3. Tidies what's left (captions like "Toggle caption", share buttons, etc.).
@@ -28,6 +30,13 @@
   orig.href = url;
   const host = new URL(url).hostname.replace(/^www\./, '');
   const source = params.get('s') || host;
+  // The article itself first, then other outlets' versions of the same story.
+  const candidates = [{ source, url }];
+  for (const v of params.getAll('a')) {
+    const i = v.indexOf('|');
+    const u = v.slice(i + 1);
+    if (i > 0 && /^https?:\/\//i.test(u)) candidates.push({ source: v.slice(0, i), url: u });
+  }
 
   // ── Clean-up rules ──────────────────────────────────────
   const JUNK_IMG = /(logo|icon|avatar|sprite|pixel|badge|placeholder|spacer|blank\.|tracking|1x1|gravatar|emoji|\.svg(\?|$)|\.gif(\?|$)|^data:)/i;
@@ -125,7 +134,7 @@
     }
   }
 
-  function show({ title, byline, date, html, baseUrl, leadImage }) {
+  function show({ title, byline, date, html, baseUrl, leadImage }, cand) {
     const body = document.createElement('div');
     body.innerHTML = DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'video', 'audio'] });
     // If the article body opens with its own headline, use that one.
@@ -143,6 +152,17 @@
     }
 
     art.innerHTML = '';
+    if (cand.url !== url) {
+      // We fell back to another outlet's report of the same story.
+      const note = document.createElement('p');
+      note.className = 'swap';
+      note.append(source + '’s page couldn’t be loaded right now, so here is ' + cand.source + '’s report of the same story. ');
+      const a = document.createElement('a');
+      a.href = url; a.rel = 'noopener'; a.textContent = 'Open the ' + source + ' page';
+      note.append(a, '.');
+      art.append(note);
+      orig.href = cand.url;
+    }
     if (title) {
       const h1 = document.createElement('h1');
       h1.textContent = title;
@@ -152,7 +172,7 @@
     const by = document.createElement('p');
     by.className = 'byline';
     const bl = (byline || '').replace(/\s+/g, ' ').trim();
-    by.textContent = [source, bl.length < 120 ? bl : '', fmtDate(date)].filter(Boolean).join(' · ');
+    by.textContent = [cand.source, bl.length < 120 ? bl : '', fmtDate(date)].filter(Boolean).join(' · ');
     art.append(by);
 
     art.append(body);
@@ -160,22 +180,34 @@
     const words = body.textContent.trim().split(/\s+/).length;
     const end = document.createElement('p');
     end.className = 'endnote';
-    end.textContent = words < 120 ? 'Only part of this page could be shown in reader view. ' : 'Reader view of an article from ' + source + '. ';
+    end.textContent = words < 120 ? 'Only part of this page could be shown in reader view. ' : 'Reader view of an article from ' + cand.source + '. ';
     const a = document.createElement('a');
-    a.href = url; a.rel = 'noopener'; a.textContent = 'Original page';
+    a.href = cand.url; a.rel = 'noopener'; a.textContent = 'Original page';
     end.append(a, '.');
     art.append(end);
     return words;
   }
 
-  // Main path: full page HTML → Readability.
-  async function viaReadability() {
-    const r = await fetch('https://r.jina.ai/' + url, { headers: { Accept: 'application/json', 'X-Return-Format': 'html' } });
+  // Ways to get a page's full HTML. Each returns { html, baseUrl, title, date }.
+  async function fromJina(u) {
+    const r = await fetch('https://r.jina.ai/' + u, { headers: { Accept: 'application/json', 'X-Return-Format': 'html' }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = (await r.json()).data;
     if (!data?.html) throw new Error('no html');
-    const baseUrl = data.finalUrl || data.url || url;
-    const doc = new DOMParser().parseFromString(data.html, 'text/html');
+    return { html: data.html, baseUrl: data.finalUrl || data.url || u, title: data.title, date: data.publishedTime };
+  }
+  async function fromAllOrigins(u) {
+    const r = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { signal: AbortSignal.timeout(25000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const html = await r.text();
+    if (html.length < 2000) throw new Error('too short');
+    return { html, baseUrl: u };
+  }
+
+  // Full page HTML → Readability → article.
+  function extract(page) {
+    const baseUrl = page.baseUrl;
+    const doc = new DOMParser().parseFromString(page.html, 'text/html');
     const base = doc.createElement('base');
     base.href = baseUrl;
     doc.head.prepend(base);
@@ -199,19 +231,20 @@
     const meta = (sel) => doc.querySelector(sel)?.getAttribute('content') || '';
     let leadImage = meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]');
     try { leadImage = leadImage ? new URL(leadImage, baseUrl).href : ''; } catch { leadImage = ''; }
+    const date = meta('meta[property="article:published_time"]') || page.date;
     // Parse both the pre-cleaned page and the untouched page; use the cleaned
     // one unless the clean-up cost real article text.
     const words = (a) => (a?.textContent || '').trim().split(/\s+/).length;
     const cleaned = new Readability(doc, { charThreshold: 400 }).parse();
     const raw = new Readability(rawDoc, { charThreshold: 400 }).parse();
     const article = words(cleaned) >= 0.7 * words(raw) ? cleaned : raw;
-    if (!article || words(article) < 80) throw new Error('not an article');
-    return show({ title: article.title || data.title, byline: article.byline, date: article.publishedTime || data.publishedTime, html: article.content, baseUrl, leadImage });
+    if (!article || words(article) < 150) throw new Error('not an article');
+    return { title: article.title || page.title, byline: article.byline, date: article.publishedTime || date, html: article.content, baseUrl, leadImage };
   }
 
-  // Fallback: the reader service's own text version.
-  async function viaText() {
-    const r = await fetch('https://r.jina.ai/' + url, { headers: { Accept: 'application/json' } });
+  // Last resort for the original article: the reader service's text version.
+  async function viaText(cand) {
+    const r = await fetch('https://r.jina.ai/' + cand.url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = (await r.json()).data;
     if (!data?.content) throw new Error('empty');
@@ -221,10 +254,17 @@
     if (head) { title = (head[1] || head[2]).replace(/[*_]/g, '').trim(); content = content.slice(head[0].length); }
     // Drop lines made only of links (menus).
     content = content.split('\n').filter((l) => !/^\s*([*\-+]|\d+\.)?\s*(\[[^\]]*\]\([^)]*\)[\s|·•,/]*)+$/.test(l)).join('\n');
-    return show({ title, date: data.publishedTime, html: marked.parse(content), baseUrl: data.url || url });
+    return show({ title, date: data.publishedTime, html: marked.parse(content), baseUrl: data.url || cand.url }, cand);
   }
 
-  viaReadability()
-    .catch(() => viaText())
-    .catch(() => fail());
+  async function run() {
+    for (const cand of candidates.slice(0, 4)) {
+      for (const get of [fromJina, fromAllOrigins]) {
+        try { return show(extract(await get(cand.url)), cand); } catch { /* try the next way */ }
+      }
+    }
+    return viaText(candidates[0]);
+  }
+
+  run().catch(() => fail());
 })();

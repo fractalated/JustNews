@@ -12,15 +12,22 @@
     return Math.round(h / 24) + 'd ago';
   }
 
-  function readerLink(url, source) {
-    return 'reader.html?u=' + encodeURIComponent(url) + '&s=' + encodeURIComponent(source);
+  // Each link also carries the other outlets' versions of the story, so the
+  // reader can show one of those if this outlet's page won't load.
+  function readerLink(url, source, story) {
+    let href = 'reader.html?u=' + encodeURIComponent(url) + '&s=' + encodeURIComponent(source);
+    if (story) {
+      const all = [{ source: story.source, url: story.url }, ...story.others];
+      for (const o of all.filter((o) => o.url !== url).slice(0, 3)) href += '&a=' + encodeURIComponent(o.source + '|' + o.url);
+    }
+    return href;
   }
 
   function storyEl(s) {
     const li = tpl.content.firstElementChild.cloneNode(true);
     const a = li.querySelector('.headline');
     a.textContent = s.title;
-    a.href = readerLink(s.url, s.source);
+    a.href = readerLink(s.url, s.source, s);
     const meta = li.querySelector('.meta');
     meta.textContent = s.source + ' · ' + ago(s.time);
     if (s.others.length) {
@@ -36,7 +43,7 @@
       for (const o of s.others) {
         const oli = document.createElement('li');
         const oa = document.createElement('a');
-        oa.href = readerLink(o.url, o.source);
+        oa.href = readerLink(o.url, o.source, s);
         oa.target = '_blank';
         oa.rel = 'noopener';
         oa.textContent = o.title;

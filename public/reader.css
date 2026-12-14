@@ -28,3 +28,5 @@ body.reader { max-width: 720px; padding: 0 22px 60px; }
 .loading, .error { font: 1rem var(--sans); color: var(--muted); }
 .error a { text-decoration: underline; }
 .endnote { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--rule); font: 0.85rem var(--sans); color: var(--muted); }
+.swap { font: 0.85rem/1.5 var(--sans); color: var(--muted); background: var(--chip); padding: 8px 12px; border-radius: 4px; margin: 0 0 20px; }
+.swap a { text-decoration: underline; }
