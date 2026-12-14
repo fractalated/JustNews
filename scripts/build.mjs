@@ -347,6 +347,14 @@ async function main() {
 
   await fs.rm(OUT, { recursive: true, force: true });
   await fs.cp(path.join(ROOT, 'public'), OUT, { recursive: true });
+  // Stamp script and style links with the version, so browsers load fresh
+  // copies after each change instead of ones saved from an earlier visit.
+  const version = (process.env.GITHUB_SHA || String(now)).slice(0, 8);
+  for (const page of ['index.html', 'reader.html']) {
+    const file = path.join(OUT, page);
+    const html = await fs.readFile(file, 'utf8');
+    await fs.writeFile(file, html.replace(/((?:src|href)="(?:vendor\/)?[\w.-]+\.(?:js|css))"/g, `$1?v=${version}"`));
+  }
   await fs.writeFile(path.join(OUT, 'news.json'), JSON.stringify(news));
   const keepItems = items.map(({ time, ...rest }) => rest);
   await fs.writeFile(path.join(OUT, 'state.json'), JSON.stringify({ items: keepItems, checked }));
