@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>JustNews</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c1c1c'/><text x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23fff' text-anchor='middle'>J</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <h1>JustNews</h1>
+  <p class="status"><span id="updated">Loading…</span> · <a id="edit" href="#" target="_blank" rel="noopener">Edit topics</a></p>
+</header>
+
+<main id="news" aria-live="polite"></main>
+
+<footer>
+  <p><strong>How this page works.</strong> Headlines come only from free-to-read newsrooms with solid factual records, drawn from across the political spectrum. Opinion columns, ads, videos, paywalled articles, and headlines written to provoke (“slams”, “destroys”, “you won’t believe”, ALL CAPS, and the like) are removed. Headlines about the same event are grouped, so each story appears once; click the <em>+2</em> after a headline to compare how other outlets covered it. Nothing is ranked by clicks or popularity, and nothing you read is tracked. <strong>Top Stories</strong> are simply events that at least three separate newsrooms reported in the last day. Stories fall off after three days.</p>
+  <p id="sources"></p>
+</footer>
+
+<template id="story-tpl">
+  <li class="story">
+    <a class="headline" target="_blank" rel="noopener"></a>
+    <span class="meta"></span>
+  </li>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

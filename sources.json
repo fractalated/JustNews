@@ -1,0 +1,72 @@
+{
+  "_about": "Built-in sources: free to read (no paywall), established newsrooms with a record of factual reporting, chosen from across the political spectrum so no single outlook dominates. You never need to edit this file. Paywalled articles, opinion pieces, ads and video pages are filtered out automatically even from these sources.",
+  "sources": [
+    { "name": "BBC", "feeds": [
+      "https://feeds.bbci.co.uk/news/rss.xml",
+      "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "https://feeds.bbci.co.uk/news/business/rss.xml",
+      "https://feeds.bbci.co.uk/news/technology/rss.xml",
+      "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+      "https://feeds.bbci.co.uk/news/health/rss.xml"
+    ]},
+    { "name": "NPR", "feeds": [
+      "https://feeds.npr.org/1001/rss.xml",
+      "https://feeds.npr.org/1003/rss.xml",
+      "https://feeds.npr.org/1004/rss.xml",
+      "https://feeds.npr.org/1014/rss.xml",
+      "https://feeds.npr.org/1006/rss.xml",
+      "https://feeds.npr.org/1007/rss.xml",
+      "https://feeds.npr.org/1128/rss.xml",
+      "https://feeds.npr.org/1019/rss.xml",
+      "https://feeds.npr.org/1013/rss.xml"
+    ]},
+    { "name": "PBS NewsHour", "feeds": ["https://www.pbs.org/newshour/feeds/rss/headlines"] },
+    { "name": "CBS News", "feeds": [
+      "https://www.cbsnews.com/latest/rss/main",
+      "https://www.cbsnews.com/latest/rss/us",
+      "https://www.cbsnews.com/latest/rss/politics",
+      "https://www.cbsnews.com/latest/rss/world",
+      "https://www.cbsnews.com/latest/rss/science",
+      "https://www.cbsnews.com/latest/rss/technology",
+      "https://www.cbsnews.com/latest/rss/health",
+      "https://www.cbsnews.com/latest/rss/moneywatch"
+    ]},
+    { "name": "ABC News", "feeds": [
+      "https://abcnews.go.com/abcnews/topstories",
+      "https://abcnews.go.com/abcnews/usheadlines",
+      "https://abcnews.go.com/abcnews/internationalheadlines",
+      "https://abcnews.go.com/abcnews/politicsheadlines",
+      "https://abcnews.go.com/abcnews/technologyheadlines",
+      "https://abcnews.go.com/abcnews/healthheadlines"
+    ]},
+    { "name": "NBC News", "feeds": ["https://feeds.nbcnews.com/nbcnews/public/news"] },
+    { "name": "Axios", "feeds": ["https://api.axios.com/feed/"] },
+    { "name": "The Hill", "feeds": ["https://thehill.com/news/feed/"] },
+    { "name": "Semafor", "feeds": ["https://www.semafor.com/rss.xml"] },
+    { "name": "NewsNation", "feeds": ["https://www.newsnationnow.com/feed/"] },
+    { "name": "Deseret News", "feeds": ["https://www.deseret.com/arc/outboundfeeds/rss/"] },
+    { "name": "Washington Examiner", "feeds": ["https://www.washingtonexaminer.com/feed/"] },
+    { "name": "CNBC", "feeds": [
+      "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+      "https://www.cnbc.com/id/19854910/device/rss/rss.html"
+    ]},
+    { "name": "Al Jazeera", "feeds": ["https://www.aljazeera.com/xml/rss/all.xml"] },
+    { "name": "DW", "feeds": ["https://rss.dw.com/rdf/rss-en-all"] },
+    { "name": "France 24", "feeds": ["https://www.france24.com/en/rss"] },
+    { "name": "CBC", "feeds": [
+      "https://www.cbc.ca/webfeed/rss/rss-topstories",
+      "https://www.cbc.ca/webfeed/rss/rss-world"
+    ]},
+    { "name": "ABC Australia", "feeds": ["https://www.abc.net.au/news/feed/51120/rss.xml"] },
+    { "name": "ProPublica", "feeds": ["https://www.propublica.org/feeds/propublica/main"] },
+    { "name": "KFF Health News", "feeds": ["https://kffhealthnews.org/feed/"] },
+    { "name": "STAT", "feeds": ["https://www.statnews.com/feed/"] },
+    { "name": "SCOTUSblog", "feeds": ["https://www.scotusblog.com/feed/"] },
+    { "name": "FactCheck.org", "feeds": ["https://www.factcheck.org/feed/"] },
+    { "name": "The Conversation", "feeds": ["https://theconversation.com/us/articles.atom"] },
+    { "name": "Ars Technica", "feeds": ["https://feeds.arstechnica.com/arstechnica/index"] },
+    { "name": "ScienceDaily", "feeds": ["https://www.sciencedaily.com/rss/all.xml"] },
+    { "name": "Phys.org", "feeds": ["https://phys.org/rss-feed/"] },
+    { "name": "NASA", "feeds": ["https://www.nasa.gov/feed/"] }
+  ]
+}
