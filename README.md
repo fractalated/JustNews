@@ -16,7 +16,7 @@ Edit [`topics.txt`](topics.txt) right on GitHub (pencil icon), then click **Comm
 - **Each story appears once.** Headlines about the same event are grouped together. The **+3** after a headline opens the other outlets' versions, so you can compare how they covered it.
 - **Top Stories** are events that at least three separate newsrooms reported in the last 24 hours. They're chosen by breadth of coverage, not by clicks, and they appear whatever your topics are, so the page never narrows to only what you already follow.
 - **Old news falls off** after 3 days.
-- **Reader view:** every headline opens in a new tab as a clean article with just the text and its photos. The article is fetched through the free [Jina Reader](https://jina.ai/reader) service, then cleaned with Mozilla Readability, the engine behind Firefox's Reader View. If a site can't be loaded that way, the page links to the original instead.
+- **Reader view:** every headline opens in a new tab as a clean article with just the text and its photos. JustNews's own article fetcher, a small Cloudflare Worker in [`worker/`](worker/), loads the page. It only fetches from the JustNews newsrooms and only answers this site. Mozilla Readability, the engine behind Firefox's Reader View, then strips everything but the article. If a site blocks the fetcher, the reader tries the free [Jina Reader](https://jina.ai/reader) and allorigins services, then another newsroom's report of the same story.
 - Nothing is tracked or personalized by what you click.
 
 ## Running it on your own computer
@@ -25,6 +25,12 @@ Edit [`topics.txt`](topics.txt) right on GitHub (pencil icon), then click **Comm
 npm install
 npm run build    # writes the site to _site/
 npm run serve    # http://localhost:8080
+```
+
+To update the article fetcher after changing `worker/index.js`:
+
+```bash
+cd worker && npx wrangler deploy
 ```
 
 Settings such as how long stories stay, how many to show per topic, and how many newsrooms make a Top Story are at the top of [`scripts/build.mjs`](scripts/build.mjs).

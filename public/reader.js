@@ -1,7 +1,7 @@
 // Reader view.
-// 1. Gets the article page through a free reader service (r.jina.ai), or a
-//    backup fetcher (allorigins) if that fails, since a browser page can't
-//    fetch other news sites directly. If neither works, it tries another
+// 1. Gets the article page through JustNews's own fetcher (a Cloudflare
+//    Worker, see worker/), since a browser page can't fetch other news sites
+//    directly. Backups: the free Jina Reader and allorigins services. If neither works, it tries another
 //    newsroom's report of the same story (passed in as &a=Source|url).
 // 2. Runs Mozilla Readability on it, the same engine as Firefox Reader View,
 //    to keep only the article text and its photos.
@@ -190,6 +190,14 @@
   }
 
   // Ways to get a page's full HTML. Each returns { html, baseUrl, title, date }.
+  const OWN_FETCHER = 'https://justnews-fetch.fractalated.workers.dev/?url=';
+  async function fromWorker(u) {
+    const r = await fetch(OWN_FETCHER + encodeURIComponent(u), { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (!data?.html || data.html.length < 2000) throw new Error('too short');
+    return { html: data.html, baseUrl: data.url || u };
+  }
   async function fromJina(u) {
     const r = await fetch('https://r.jina.ai/' + u, { headers: { Accept: 'application/json', 'X-Return-Format': 'html' }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -260,7 +268,7 @@
 
   async function run() {
     for (const cand of candidates.slice(0, 4)) {
-      for (const get of [fromJina, fromAllOrigins]) {
+      for (const get of [fromWorker, fromJina, fromAllOrigins]) {
         try { return show(extract(await get(cand.url)), cand); } catch { /* try the next way */ }
       }
     }
