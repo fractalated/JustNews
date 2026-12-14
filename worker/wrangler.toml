@@ -2,3 +2,8 @@ name = "justnews-fetch"
 main = "index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Your topics, saved from the Topics page.
+[[kv_namespaces]]
+binding = "TOPICS"
+id = "9e4419e8be9341fe8901df68ca5f45c1"

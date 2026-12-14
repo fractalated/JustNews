@@ -1,23 +1,10 @@
 # ─────────────────────────────────────────────────────────────
-#  YOUR TOPICS  —  edit this file, then click "Commit changes".
-#  The page rebuilds itself in about two minutes.
+#  BACKUP TOPICS ONLY.
+#  Change your topics on the site's "Your topics" page instead:
+#  https://fractalated.github.io/JustNews/topics.html
+#
+#  This list is used only if the JustNews Worker can't be reached.
 # ─────────────────────────────────────────────────────────────
-#
-#  One topic per line. The simplest form is just a word or phrase:
-#
-#      Climate change
-#
-#  To catch more headlines, give the topic a name, a colon, and
-#  other words that should count, separated by commas:
-#
-#      Space: NASA, SpaceX, astronomy, Artemis, telescope
-#
-#  Extra tricks (optional):
-#      word + word    both words must appear       (Colorado + school)
-#      -word          hide headlines with this word (-football)
-#
-#  Lines starting with # are notes and are ignored.
-#  The topics below are only examples. Replace them with your own.
 
 Artificial intelligence: AI, artificial intelligence, chatbot, OpenAI, Anthropic, machine learning
 Space: NASA, SpaceX, astronomy, astronomers, telescope, Artemis, asteroid, Mars

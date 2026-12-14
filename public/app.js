@@ -88,14 +88,22 @@
     return sec;
   }
 
-  function render(data) {
+  function render(data, topics) {
     main.replaceChildren();
     if (data.top.length) main.append(section('Top Stories', data.top, 'Reported by three or more separate newsrooms today', 'top'));
     const cols = document.createElement('div');
     cols.className = 'topics';
-    data.topics.forEach((t) => cols.append(section(t.name, t.stories)));
+    for (const t of topics) {
+      const matches = JustNewsTopics.compile(t);
+      cols.append(section(t.name, data.stories.filter((s) => matches(s.m)).slice(0, data.perTopic || 12)));
+    }
     main.append(cols);
-    document.getElementById('edit').href = data.editUrl;
+    if (!topics.length) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.innerHTML = 'You aren’t following any topics yet. <a href="topics.html">Add some</a>.';
+      main.append(p);
+    }
     document.getElementById('sources').textContent = 'Sources: ' + data.sources.join(', ') + '.';
     lastUpdated = data.updated;
     showUpdated();
@@ -105,12 +113,15 @@
     if (lastUpdated) document.getElementById('updated').textContent = 'Updated ' + ago(lastUpdated);
   }
 
+  let shown = '';
   async function load() {
     try {
       const res = await fetch('news.json?t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      if (data.updated !== lastUpdated) render(data);
+      const topics = await JustNewsTopics.load(data.topicList);
+      const key = data.updated + JSON.stringify(topics);
+      if (key !== shown) { render(data, topics); shown = key; }
       else showUpdated();
     } catch (e) {
       if (!lastUpdated) document.getElementById('updated').textContent = 'Could not load the news. Try reloading.';

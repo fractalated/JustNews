@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Your topics — JustNews</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c1c1c'/><text x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23fff' text-anchor='middle'>J</text></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="topics.css">
+</head>
+<body class="topics-page">
+<header class="masthead">
+  <h1><a href="./">JustNews</a></h1>
+  <p class="status"><a href="./">← Back to the news</a></p>
+</header>
+
+<main>
+  <section>
+    <h2>Your topics</h2>
+    <ul id="list" class="topic-list" aria-live="polite"><li class="note">Loading…</li></ul>
+    <p id="status" class="status-line" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Add a topic</h2>
+    <form id="add" autocomplete="off">
+      <label for="name">Topic</label>
+      <input id="name" name="name" required maxlength="60" placeholder="e.g. Climate change">
+      <label for="words">Also count headlines that mention <span class="optional">(optional)</span></label>
+      <input id="words" name="words" maxlength="600" placeholder="e.g. global warming, emissions, carbon">
+      <p id="preview" class="hint"></p>
+      <button type="submit">Add topic</button>
+    </form>
+    <p class="hint">Separate words with commas. Use <b>word + word</b> when both must appear, and <b>-word</b> to hide headlines that mention a word.</p>
+  </section>
+
+  <section id="pass-box" hidden>
+    <h2>Passphrase</h2>
+    <form id="pass">
+      <label for="passphrase">Enter your JustNews passphrase to save changes. This computer will remember it.</label>
+      <input id="passphrase" type="password" autocomplete="current-password" required>
+      <button type="submit">Save</button>
+      <button type="button" id="pass-cancel" class="link">Cancel</button>
+    </form>
+  </section>
+</main>
+
+<script src="topics-core.js"></script>
+<script src="topics-page.js"></script>
+</body>
+</html>

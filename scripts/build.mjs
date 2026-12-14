@@ -22,6 +22,8 @@ const TOPIC_MAX = 12;         // headlines shown per topic
 const SAME_STORY = 0.42;      // how alike two headlines must be to count as one story
 const SITE_URL = (process.env.SITE_URL || '').replace(/\/?$/, '/');
 const REPO = process.env.GITHUB_REPOSITORY || 'fractalated/JustNews';
+const TOPICS_URL = process.env.TOPICS_URL || 'https://justnews-fetch.fractalated.workers.dev/topics';
+const PAYWALL_CHECKS_PER_RUN = 150; // extra checks for stories outside your topics
 const UA = 'Mozilla/5.0 (compatible; JustNews/1.0; personal news reader)';
 
 // ── Small helpers ───────────────────────────────────────────
@@ -165,25 +167,33 @@ function termRegex(term) {
   const caseSensitive = /^[A-Z0-9]{2,5}$/.test(term.trim()); // short acronyms like AI, FDA
   return new RegExp(`(?<![\\w-])${words}(s|es|'s|’s)?(?![\\w-])`, caseSensitive ? '' : 'i');
 }
+// Topics are saved from the Topics page into the JustNews Worker. If it can't
+// be reached, fall back to topics.txt in this repo.
+function parseTopic({ name, words }) {
+  const any = [], none = [];
+  for (const p of [name, ...words]) {
+    if (p.startsWith('-')) { if (p.length > 1) none.push(termRegex(p.slice(1))); continue; }
+    any.push(p.split(/\s*\+\s*/).filter(Boolean).map(termRegex)); // all of these must match
+  }
+  return { name, any, none };
+}
 async function readTopics() {
+  try {
+    const r = await fetchText(TOPICS_URL);
+    const data = JSON.parse(r.text);
+    if (r.ok && Array.isArray(data.topics)) return data.topics;
+  } catch {}
+  console.warn('  ! Could not read topics from the Worker; using topics.txt');
   const text = await fs.readFile(path.join(ROOT, 'topics.txt'), 'utf8');
-  const topics = [];
+  const list = [];
   for (let line of text.split(/\r?\n/)) {
     line = line.trim();
     if (!line || line.startsWith('#')) continue;
-    let name = line, rest = line;
     const colon = line.indexOf(':');
-    if (colon > 0) { name = line.slice(0, colon).trim(); rest = line.slice(colon + 1); }
-    const parts = rest.split(',').map((s) => s.trim()).filter(Boolean);
-    if (colon > 0) parts.unshift(name);
-    const any = [], none = [];
-    for (const p of parts) {
-      if (p.startsWith('-')) { if (p.length > 1) none.push(termRegex(p.slice(1))); continue; }
-      any.push(p.split(/\s*\+\s*/).filter(Boolean).map(termRegex)); // all of these must match
-    }
-    topics.push({ name, any, none });
+    if (colon < 0) { list.push({ name: line, words: [] }); continue; }
+    list.push({ name: line.slice(0, colon).trim(), words: line.slice(colon + 1).split(',').map((s) => s.trim()).filter(Boolean) });
   }
-  return topics;
+  return list;
 }
 function matchesTopic(item, topic) {
   const hay = item.title + ' \n ' + item.desc;
@@ -253,7 +263,8 @@ async function checkArticle(item, checked) {
 // ── Main ────────────────────────────────────────────────────
 async function main() {
   const { sources } = JSON.parse(await fs.readFile(path.join(ROOT, 'sources.json'), 'utf8'));
-  const topics = await readTopics();
+  const topicList = await readTopics();
+  const topics = topicList.map(parseTopic);
 
   // Earlier headlines (so stories stay on the page after they leave a feed).
   let prev = { items: [], checked: {} };
@@ -324,7 +335,11 @@ async function main() {
     console.log(`Checking ${todo.length} articles for paywalls…`);
     await mapLimit(todo, 8, (it) => checkArticle(it, checked));
   }
-  const { top, byTopic } = pickStories();
+  // Also check other stories, newest first, so a newly added topic is clean too.
+  const rest = stories.flat().filter((it) => !checked[it.key]).sort((a, b) => b.time - a.time).slice(0, PAYWALL_CHECKS_PER_RUN);
+  console.log(`Checking ${rest.length} more articles for paywalls…`);
+  await mapLimit(rest, 8, (it) => checkArticle(it, checked));
+  const { top } = pickStories();
   console.log(`Paywalled: ${Object.values(checked).filter((v) => v === 'paid').length}`);
 
   const toStory = (members) => {
@@ -335,14 +350,20 @@ async function main() {
     for (const it of sorted.slice(1)) if (!seen.has(it.source)) { seen.add(it.source); others.push({ source: it.source, url: it.url, title: it.title }); }
     return { title: lead.title, url: lead.url, source: lead.source, time: new Date(Math.max(...members.map((m) => m.time))).toISOString(), others };
   };
+  // Every story, with the text the page uses to match it to your topics.
+  const allStories = stories
+    .map((m) => m.filter((it) => checked[it.key] !== 'paid')).filter((m) => m.length)
+    .map((m) => ({ ...toStory(m), m: m.slice(0, 6).map((it) => it.title + ' ' + it.desc.slice(0, 200)).join(' \n ') }))
+    .sort((a, b) => b.time.localeCompare(a.time));
 
   const news = {
     updated: new Date(now).toISOString(),
-    editUrl: `https://github.com/${REPO}/edit/main/topics.txt`,
     sources: sources.map((s) => s.name),
     keepHours: KEEP_HOURS,
+    perTopic: TOPIC_MAX,
+    topicList,
     top: top.map(toStory),
-    topics: byTopic.map((t) => ({ name: t.name, stories: t.stories.map(toStory) })),
+    stories: allStories,
   };
 
   await fs.rm(OUT, { recursive: true, force: true });
@@ -350,7 +371,7 @@ async function main() {
   // Stamp script and style links with the version, so browsers load fresh
   // copies after each change instead of ones saved from an earlier visit.
   const version = (process.env.GITHUB_SHA || String(now)).slice(0, 8);
-  for (const page of ['index.html', 'reader.html']) {
+  for (const page of ['index.html', 'reader.html', 'topics.html']) {
     const file = path.join(OUT, page);
     const html = await fs.readFile(file, 'utf8');
     await fs.writeFile(file, html.replace(/((?:src|href)="(?:vendor\/)?[\w.-]+\.(?:js|css))"/g, `$1?v=${version}"`));
@@ -358,7 +379,7 @@ async function main() {
   await fs.writeFile(path.join(OUT, 'news.json'), JSON.stringify(news));
   const keepItems = items.map(({ time, ...rest }) => rest);
   await fs.writeFile(path.join(OUT, 'state.json'), JSON.stringify({ items: keepItems, checked }));
-  console.log(`Wrote ${news.top.length} top stories and ${news.topics.map((t) => `${t.name}: ${t.stories.length}`).join(', ')}.`);
+  console.log(`Wrote ${news.top.length} top stories and ${news.stories.length} stories; topics: ${topicList.map((t) => t.name).join(', ')}.`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

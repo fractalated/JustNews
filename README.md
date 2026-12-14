@@ -6,7 +6,13 @@ A calm, simple news page. Headlines on the topics you choose, grouped by topic, 
 
 ## Changing your topics
 
-Edit [`topics.txt`](topics.txt) right on GitHub (pencil icon), then click **Commit changes**. The page rebuilds in about two minutes. The **Edit topics** link at the top of the page goes straight there.
+Click **Your topics** at the top of the page. It lists the topics you follow, with how many current headlines match each one. You can add a topic, with other words that should count toward it, or remove one. Changes show up right away on every computer you use. The first time you save on a computer, it asks for your JustNews passphrase and remembers it there.
+
+To change the passphrase:
+
+```bash
+cd worker && npx wrangler secret put TOPICS_PASSPHRASE
+```
 
 ## How it works
 

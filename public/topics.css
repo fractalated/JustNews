@@ -1,0 +1,61 @@
+body.topics-page { max-width: 640px; }
+.topics-page .masthead h1 a { color: var(--ink); text-decoration: none; }
+.topics-page main section { margin-bottom: 36px; }
+
+.topic-list { list-style: none; margin: 0; padding: 0; }
+.topic-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+.topic-list li:last-child { border-bottom: 0; }
+.topic-list .name { font-size: 1.1rem; }
+.topic-list .words { font: 0.8rem var(--sans); color: var(--muted); margin-top: 2px; }
+.topic-list .count { font: 0.75rem var(--sans); color: var(--muted); white-space: nowrap; margin-left: auto; }
+.topic-list .body { min-width: 0; }
+
+button {
+  font: 600 0.85rem var(--sans);
+  color: var(--bg);
+  background: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button.link, .topic-list .remove {
+  font: 0.8rem var(--sans);
+  color: var(--muted);
+  background: none;
+  padding: 2px 0;
+  text-decoration: underline;
+}
+button.link:hover, .topic-list .remove:hover { color: var(--ink); }
+.topic-list .remove { white-space: nowrap; }
+
+form label { display: block; font: 0.85rem var(--sans); color: var(--muted); margin: 14px 0 5px; }
+form label:first-child { margin-top: 0; }
+.optional { font-style: italic; }
+input {
+  display: block;
+  width: 100%;
+  font: 1.05rem var(--serif);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 0;
+  border-radius: 0;
+}
+input:focus { outline: none; border-bottom-color: var(--ink); }
+form button[type="submit"] { margin-top: 18px; }
+#pass button.link { margin-left: 14px; }
+
+.hint { font: 0.8rem/1.5 var(--sans); color: var(--muted); margin: 12px 0 0; }
+#preview { min-height: 1.2em; margin-top: 8px; }
+.status-line { font: 0.85rem var(--sans); color: var(--muted); min-height: 1.3em; margin: 10px 0 0; }
+.status-line.error { color: #b3261e; }
+@media (prefers-color-scheme: dark) { .status-line.error { color: #f2b8b5; } }

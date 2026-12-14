@@ -6,6 +6,12 @@
 //
 // To keep it from being used as a general-purpose proxy, it only fetches
 // pages from the newsrooms JustNews uses, and only answers the JustNews page.
+//
+// It also keeps your topic list:
+//   GET /topics  → { topics: [{ name, words: [...] }], updated }
+//   PUT /topics  → saves a new list. Needs your passphrase
+//                  (Authorization: Bearer <passphrase>), which is stored as the
+//                  Worker secret TOPICS_PASSPHRASE.
 
 const NEWS_SITES = [
   'bbc.co.uk', 'bbc.com', 'npr.org', 'pbs.org', 'cbsnews.com', 'abcnews.go.com', 'abcnews.com',
@@ -32,7 +38,8 @@ function cors(origin) {
   const ok = ALLOWED_ORIGINS.includes(origin);
   return {
     'Access-Control-Allow-Origin': ok ? origin : ALLOWED_ORIGINS[0],
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Vary': 'Origin',
   };
 }
@@ -44,10 +51,61 @@ function reply(body, status, origin) {
   });
 }
 
+// ── Topics ─────────────────────────────────────────────────
+async function sha256(text) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+}
+async function passphraseOk(given, expected) {
+  if (!expected || !given) return false;
+  const [a, b] = await Promise.all([sha256(given), sha256(expected)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+function cleanTopics(list) {
+  if (!Array.isArray(list) || list.length > 50) return null;
+  const out = [];
+  for (const t of list) {
+    const name = String(t?.name ?? '').replace(/[\r\n:,]+/g, ' ').trim().slice(0, 60);
+    if (!name) continue;
+    const words = (Array.isArray(t.words) ? t.words : [])
+      .map((w) => String(w).replace(/[\r\n:,]+/g, ' ').trim().slice(0, 60))
+      .filter(Boolean).slice(0, 30);
+    out.push({ name, words });
+  }
+  return out;
+}
+async function topics(request, env, origin) {
+  if (request.method === 'GET') {
+    const saved = await env.TOPICS.get('topics', { type: 'json' });
+    return new Response(JSON.stringify(saved || { topics: [], updated: null }), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors(origin) },
+    });
+  }
+  if (request.method === 'PUT') {
+    if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ error: 'Not allowed.' }, 403, origin);
+    if (!env.TOPICS_PASSPHRASE) return reply({ error: 'No passphrase has been set up yet.' }, 503, origin);
+    const given = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!(await passphraseOk(given, env.TOPICS_PASSPHRASE))) {
+      await new Promise((r) => setTimeout(r, 1000)); // slow down guessing
+      return reply({ error: 'Wrong passphrase.' }, 401, origin);
+    }
+    let body;
+    try { body = await request.json(); } catch { return reply({ error: 'Bad request.' }, 400, origin); }
+    const list = cleanTopics(body?.topics);
+    if (!list) return reply({ error: 'Bad topic list.' }, 400, origin);
+    const saved = { topics: list, updated: new Date().toISOString() };
+    await env.TOPICS.put('topics', JSON.stringify(saved));
+    return reply(saved, 200, origin);
+  }
+  return reply({ error: 'Use GET or PUT.' }, 405, origin);
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+    if (new URL(request.url).pathname === '/topics') return topics(request, env, origin);
     if (request.method !== 'GET') return reply({ error: 'Only GET is supported.' }, 405, origin);
     if (origin && !ALLOWED_ORIGINS.includes(origin)) return reply({ error: 'Not allowed.' }, 403, origin);
 
