@@ -266,25 +266,49 @@
     return show({ title, date: data.publishedTime, html: marked.parse(content), baseUrl: data.url || cand.url }, cand);
   }
 
-  // Fast routes first: our own fetcher and Jina for the article itself, then
-  // our fetcher for other outlets' versions, and only then the slow backup.
+  // Runs several attempts at once and returns the result of the earliest one
+  // in the list that succeeds. Once any attempt has succeeded, earlier ones
+  // get a few more seconds before we settle for the one we have.
+  function pick(attempts, graceMs = 5000) {
+    const tasks = attempts.map(([get, cand]) => get(cand.url).then((page) => ({ article: extract(page), cand })));
+    return new Promise((resolve) => {
+      const results = tasks.map(() => undefined);
+      let timer = null;
+      const best = () => results.find((r) => r && r.ok);
+      const check = () => {
+        for (const r of results) {
+          if (r === undefined) {
+            if (!timer && best()) timer = setTimeout(() => resolve(best().v), graceMs);
+            return;
+          }
+          if (r.ok) { clearTimeout(timer); return resolve(r.v); }
+        }
+        resolve(null);
+      };
+      tasks.forEach((t, i) => t.then((v) => { results[i] = { ok: true, v }; check(); }, () => { results[i] = { ok: false }; check(); }));
+    });
+  }
+
+  // 1. Our own fetcher for the article (fast, no outside service).
+  // 2. Jina for the article, and our fetcher for other outlets' versions, together.
+  // 3. The slower backups for everything.
   async function run() {
     const [first, ...others] = candidates.slice(0, 4);
-    const attempts = [
-      [fromWorker, first], [fromJina, first],
-      ...others.map((c) => [fromWorker, c]),
-      [fromAllOrigins, first],
-      ...others.flatMap((c) => [[fromJina, c], [fromAllOrigins, c]]),
+    const rounds = [
+      [[fromWorker, first]],
+      [[fromJina, first], ...others.map((c) => [fromWorker, c])],
+      [[fromAllOrigins, first], ...others.flatMap((c) => [[fromJina, c], [fromAllOrigins, c]])],
     ];
-    for (const [get, cand] of attempts) {
-      try { return show(extract(await get(cand.url)), cand); } catch { /* try the next way */ }
+    for (const round of rounds) {
+      const r = await pick(round);
+      if (r) return show(r.article, r.cand);
     }
     return viaText(first);
   }
 
   const slow = setTimeout(() => {
     const l = art.querySelector('.loading');
-    if (l) l.textContent = 'Still loading… trying another route to this story.';
-  }, 7000);
+    if (l) l.textContent = 'Still loading… trying other routes to this story.';
+  }, 4000);
   run().catch(() => fail()).finally(() => clearTimeout(slow));
 })();
