@@ -171,7 +171,8 @@
     }
     const by = document.createElement('p');
     by.className = 'byline';
-    const bl = (byline || '').replace(/\s+/g, ' ').trim();
+    let bl = (byline || '').replace(/\s+/g, ' ').trim();
+    if (!/[a-z]{2,}.*[a-z]{2,}/i.test(bl.replace(/^by\b/i, ''))) bl = '';
     by.textContent = [cand.source, bl.length < 120 ? bl : '', fmtDate(date)].filter(Boolean).join(' · ');
     art.append(by);
 
@@ -266,5 +267,9 @@
     return viaText(candidates[0]);
   }
 
-  run().catch(() => fail());
+  const slow = setTimeout(() => {
+    const l = art.querySelector('.loading');
+    if (l) l.textContent = 'Still loading… trying another route to this story.';
+  }, 7000);
+  run().catch(() => fail()).finally(() => clearTimeout(slow));
 })();
